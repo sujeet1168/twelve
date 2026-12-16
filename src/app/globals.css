@@ -1,26 +1,152 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #eaeded;
+  --bg-surface: #f4f5f6;
+  --ink-primary: #16191c;
+  --ink-secondary: #535b63;
+  --border-hairline: rgba(22, 25, 28, 0.12);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-ink: var(--ink-primary);
+  --color-ink-muted: var(--ink-secondary);
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-bodoni), Georgia, serif;
+  --font-serif-accent: var(--font-cormorant), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+}
+
+@keyframes loaderLiquidRise {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(16%);
+  }
+}
+
+@keyframes loaderBarFill {
+  0% {
+    transform: scaleX(0.08);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.loader-liquid-fill {
+  animation: loaderLiquidRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.loader-bar-fill {
+  transform-origin: left center;
+  animation: loaderBarFill 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes aboutWaveDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-4%, -6px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes aboutCausticPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: translate3d(12px, -8px, 0) scale(1.04);
+  }
+}
+
+@keyframes footerShimmerSlide {
+  0% {
+    transform: translateX(-35%);
+  }
+  50% {
+    transform: translateX(35%);
+  }
+  100% {
+    transform: translateX(-35%);
+  }
+}
+
+.about-wave-slow {
+  animation: aboutWaveDrift 11s ease-in-out infinite;
+}
+
+.about-wave-fast {
+  animation: aboutWaveDrift 7.5s ease-in-out infinite reverse;
+}
+
+.about-caustic-orb {
+  animation: aboutCausticPulse 9s ease-in-out infinite;
+}
+
+.footer-shimmer-line {
+  animation: footerShimmerSlide 12s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .loader-liquid-fill,
+  .loader-bar-fill,
+  .about-wave-slow,
+  .about-wave-fast,
+  .about-caustic-orb,
+  .footer-shimmer-line {
+    animation: none;
+    transform: none;
+  }
+}
+
+/* Custom hairline scrollbars for horizontal scent swatch strip */
+.swatch-strip-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(22, 25, 28, 0.25) transparent;
+}
+
+.swatch-strip-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.swatch-strip-scroll::-webkit-scrollbar-thumb {
+  background: rgba(22, 25, 28, 0.22);
+  border-radius: 999px;
 }

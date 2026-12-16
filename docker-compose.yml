@@ -1,0 +1,10 @@
+services:
+  storefront:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      WHATSAPP_PHONE: ${WHATSAPP_PHONE:-919876543210}
+    restart: unless-stopped

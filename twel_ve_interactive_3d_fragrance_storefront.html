@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>twel:ve — Interactive 3D Fragrance Storefront</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600;6..96,700;6..96,800&family=Cormorant+Garamond:wght@700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #eaeded;
+      --bg-surface: #f4f5f6;
+      --ink-primary: #16191c;
+      --ink-secondary: #535b63;
+      --border-hairline: rgba(22, 25, 28, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+    }
+
+    /* Floating Pill Navbar */
+    .floating-nav {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      width: min(92vw, 760px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 28px;
+      border-radius: 999px;
+      background: rgba(244, 245, 246, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(22, 25, 28, 0.12);
+      box-shadow: 0 10px 30px rgba(22, 25, 28, 0.08);
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .floating-nav.submerged {
+      background: rgba(22, 25, 28, 0.65);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #f4f5f6;
+    }
+
+    .nav-brand {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      color: inherit;
+      opacity: 0.82;
+      transition: opacity 0.2s ease;
+    }
+
+    .nav-link:hover {
+      opacity: 1;
+    }
+
+    /* Section 1: Scroll & Hold Liquid Pour Hero */
+    .pour-track {
+      position: relative;
+      width: 100%;
+      height: 250vh;
+    }
+
+    .pour-sticky {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 24px 72px;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    #pour-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .pour-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 96px 24px 72px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .pour-base-layer {
+      color: #16191c;
+    }
+
+    .pour-inv-layer {
+      color: #f4f5f6;
+      z-index: 3;
+      clip-path: polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%);
+    }
+
+    .pour-kicker {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 14px;
+    }
+
+    .pour-giant-word {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: clamp(3.6rem, 15vw, 12.5rem);
+      font-weight: 800;
+      line-height: 0.88;
+      letter-spacing: -0.04em;
+      transform: scaleY(1.18);
+      margin: 8px 0 22px;
+    }
+
+    .pour-caption {
+      max-width: 460px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      opacity: 0.84;
+      margin: 0 auto 14px;
+    }
+
+    .pour-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    .pour-actions {
+      position: relative;
+      z-index: 5;
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-pill-dark {
+      padding: 13px 26px;
+      border-radius: 999px;
+      border: 1px solid #16191c;
+      background: #16191c;
+      color: #f4f5f6;
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-pill-dark:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-pill-light {
+      padding: 13px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 25, 28, 0.22);
+      background: rgba(244, 245, 246, 0.85);
+      backdrop-filter: blur(10px);
+      color: #16191c;
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-pill-light:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Section 2: 3D Flacon Atelier */
+    .studio-section {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 156px clamp(18px, 4vw, 56px) 96px;
+      scroll-margin-top: 96px;
+    }
+
+    .studio-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .section-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.05;
+      margin: 0;
+    }
+
+    /* Horizontal Swatch Bar */
+    .swatch-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 6px 2px 16px;
+      margin-bottom: 18px;
+      scrollbar-width: thin;
+    }
+
+    .swatch-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--ink-primary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .swatch-chip:hover {
+      background: #ffffff;
+    }
+
+    .swatch-chip.active {
+      background: #16191c;
+      color: #f4f5f6;
+      border-color: #16191c;
+      font-weight: 600;
+    }
+
+    .swatch-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Asymmetric Studio Grid: Wide 3D Stage on Left, Compact Specs on Right */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) minmax(300px, 0.72fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bottle-showcase-box {
+      position: relative;
+      min-width: 0;
+      min-height: 500px;
+      border-radius: 28px;
+      background: radial-gradient(circle at 50% 42%, #f8f9fa 0%, #dfe4e8 100%);
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px;
+    }
+
+    .studio-backdrop-word {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: clamp(2.8rem, 7vw, 6.2rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: rgba(22, 25, 28, 0.08);
+      text-align: center;
+      padding: 0 20px;
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    #bottle-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      width: 100%;
+      min-height: 410px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #bottle-stage:active {
+      cursor: grabbing;
+    }
+
+    #bottle-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bottle-toolbar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding-top: 12px;
+    }
+
+    .tool-btn {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 25, 28, 0.16);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      color: #16191c;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      background: #16191c;
+      color: #f4f5f6;
+      border-color: #16191c;
+    }
+
+    /* Right Specification Panel */
+    .studio-panel {
+      min-width: 0;
+      border-radius: 28px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .spec-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+    }
+
+    .spec-title {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .spec-desc {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .pyramid-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pyramid-btn {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border-hairline);
+      background: #ffffff;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pyramid-btn.active {
+      border-color: #16191c;
+      background: #16191c;
+      color: #f4f5f6;
+    }
+
+    .pyramid-stage {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-bottom: 3px;
+    }
+
+    .pyramid-note {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .engrave-box label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .engrave-box input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(22, 25, 28, 0.18);
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: #16191c;
+      outline: none;
+    }
+
+    .engrave-box input:focus {
+      border-color: #16191c;
+    }
+
+    .size-toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .size-pill-btn {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      background: #ffffff;
+      color: #16191c;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .size-pill-btn.active {
+      background: #16191c;
+      color: #f4f5f6;
+      border-color: #16191c;
+    }
+
+    .btn-wa-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      background: #16191c;
+      color: #f4f5f6;
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-wa-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    /* Section 3: Perfumes Catalog Grid */
+    .range-section {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 156px clamp(18px, 4vw, 56px) 110px;
+      scroll-margin-top: 96px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 20px 0 28px;
+    }
+
+    .filter-chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.7);
+      color: #16191c;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-chip.active {
+      background: #16191c;
+      color: #f4f5f6;
+      border-color: #16191c;
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 22px;
+    }
+
+    .product-card {
+      border-radius: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(22, 25, 28, 0.08);
+    }
+
+    .card-visual {
+      position: relative;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #f9fafa 0%, #e1e6ea 100%);
+      padding: 20px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .card-badge-no {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--ink-secondary);
+    }
+
+    .card-inspect-hint {
+      margin-top: 8px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+
+    .card-brand {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .card-name {
+      font-family: 'Bodoni Moda', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .card-notes {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .card-sizes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .card-size-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: #ffffff;
+      color: #16191c;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .card-size-btn.active {
+      background: #16191c;
+      color: #f4f5f6;
+      border-color: #16191c;
+    }
+
+    .btn-wa {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #16191c;
+      color: #f4f5f6;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-wa:hover {
+      opacity: 0.9;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-hairline);
+      padding: 36px 24px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Pill Navbar -->
+  <header id="floating-nav" class="floating-nav">
+    <a href="#top" class="nav-brand">twel:ve</a>
+    <nav class="nav-links" aria-label="Primary Navigation">
+      <a href="#top" class="nav-link" data-nav-target="top">Pour</a>
+      <a href="#studio" class="nav-link" data-nav-target="studio">3D Flacon</a>
+      <a href="#range" class="nav-link" data-nav-target="range">Perfumes</a>
+    </nav>
+  </header>
+
+  <!-- Section 1: Scroll & Hold Liquid Pour Hero -->
+  <section id="top" class="pour-track">
+    <div id="pour-sticky" class="pour-sticky">
+      <canvas id="pour-canvas"></canvas>
+
+      <!-- Base Dark Ink Editorial Layer -->
+      <div class="pour-layer pour-base-layer">
+        <div id="pour-kicker-base" class="pour-kicker">01 / 03 • Architectural Extrait</div>
+        <h1 id="pour-word-base" class="pour-giant-word">twel:ve</h1>
+        <p id="pour-caption-base" class="pour-caption">Cold Atlantic sea spray over wet mineral slate, crushed sea fennel, and crisp white cedar.</p>
+        <div id="pour-sub-base" class="pour-sub">Scroll or Hold to Pour • 0 ml / 50 ml</div>
+      </div>
+
+      <!-- Inverted White Typography Layer Clipped to Rising Liquid -->
+      <div id="pour-inv-layer" class="pour-layer pour-inv-layer" aria-hidden="true">
+        <div id="pour-kicker-inv" class="pour-kicker">01 / 03 • Architectural Extrait</div>
+        <div id="pour-word-inv" class="pour-giant-word">twel:ve</div>
+        <p id="pour-caption-inv" class="pour-caption">Cold Atlantic sea spray over wet mineral slate, crushed sea fennel, and crisp white cedar.</p>
+        <div id="pour-sub-inv" class="pour-sub">Scroll or Hold to Pour • 0 ml / 50 ml</div>
+      </div>
+
+      <div class="pour-actions">
+        <button id="btn-pour-now" type="button" class="btn-pill-dark">Pour &amp; Explore 3D</button>
+        <a href="#range" data-nav-target="range" class="btn-pill-light">Shop Perfumes</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Interactive 3D Flacon Atelier -->
+  <section id="studio" class="studio-section">
+    <div class="studio-header">
+      <div>
+        <div class="section-eyebrow">Interactive 3D Atelier</div>
+        <h2 class="section-title">Sculpted Crystal Flacon</h2>
+      </div>
+      <div style="font-size: 0.82rem; color: var(--ink-secondary);">
+        Drag bottle to tilt • Double-click or tap Spray Mist
+      </div>
+    </div>
+
+    <!-- 12 Perfume Swatch Selector Strip -->
+    <div id="swatch-strip" class="swatch-strip" role="tablist" aria-label="Select twel:ve perfume"></div>
+
+    <div class="studio-grid">
+      <!-- Left: Wide 3D Crystal Flacon Showcase -->
+      <div class="bottle-showcase-box">
+        <div id="studio-backdrop-word" class="studio-backdrop-word">TWEL:VE · AZURE TIDE</div>
+
+        <div id="bottle-stage" aria-label="Interactive 3D Crystal Perfume Bottle">
+          <canvas id="bottle-canvas"></canvas>
+        </div>
+
+        <div class="bottle-toolbar">
+          <button id="btn-uncap" type="button" class="tool-btn">Uncap Flacon</button>
+          <button id="btn-spray" type="button" class="tool-btn">Spray Mist</button>
+          <button id="btn-zoom" type="button" class="tool-btn">1.4× Glass Zoom</button>
+        </div>
+      </div>
+
+      <!-- Right: Fragrance Specification & WhatsApp Order Panel -->
+      <aside class="studio-panel">
+        <div>
+          <div class="spec-meta">
+            <span id="spec-number">TWEL:VE • NO. 01</span>
+            <span id="spec-family">Aquatic &amp; Fresh</span>
+          </div>
+          <h3 id="spec-title" class="spec-title">twel:ve · Azure Tide</h3>
+          <p id="spec-desc" class="spec-desc">
+            Cold Atlantic sea spray over wet mineral slate, crushed sea fennel, and crisp white cedar.
+          </p>
+        </div>
+
+        <div>
+          <div class="section-eyebrow" style="margin-bottom: 8px;">Olfactory Pyramid (Tap to Mist)</div>
+          <div class="pyramid-grid">
+            <button type="button" class="pyramid-btn active" data-stage="top">
+              <span class="pyramid-stage">Top</span>
+              <span id="note-top" class="pyramid-note">Sea Salt</span>
+            </button>
+            <button type="button" class="pyramid-btn" data-stage="heart">
+              <span class="pyramid-stage">Heart</span>
+              <span id="note-heart" class="pyramid-note">Blue Cypress</span>
+            </button>
+            <button type="button" class="pyramid-btn" data-stage="base">
+              <span class="pyramid-stage">Base</span>
+              <span id="note-base" class="pyramid-note">Driftwood</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="engrave-box">
+          <label for="engrave-input">Silk-Screened Glass Monogram</label>
+          <input id="engrave-input" type="text" maxlength="16" value="twel:ve" placeholder="twel:ve" />
+        </div>
+
+        <div>
+          <div class="section-eyebrow" style="margin-bottom: 8px;">Extrait Volume (INR)</div>
+          <div class="size-toggle-row">
+            <button id="btn-studio-size-10" type="button" class="size-pill-btn" data-studio-size="10">10 ml — ₹899</button>
+            <button id="btn-studio-size-50" type="button" class="size-pill-btn active" data-studio-size="50">50 ml — ₹2,899</button>
+          </div>
+        </div>
+
+        <a id="btn-studio-wa" href="https://wa.me/919876543210" target="_blank" rel="noopener noreferrer" class="btn-wa-primary">
+          <span id="studio-wa-label">Order on WhatsApp — ₹2,899</span>
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Section 3: Perfumes Catalog -->
+  <section id="range" class="range-section">
+    <div>
+      <div class="section-eyebrow">Extrait de Parfum Collection</div>
+      <h2 class="section-title">Perfumes</h2>
+    </div>
+
+    <div class="filter-bar" role="tablist" aria-label="Filter perfumes by family">
+      <button type="button" class="filter-chip active" data-filter="all">All Editions</button>
+      <button type="button" class="filter-chip" data-filter="Aquatic & Fresh">Aquatic &amp; Fresh</button>
+      <button type="button" class="filter-chip" data-filter="Woody & Amber">Woody &amp; Amber</button>
+      <button type="button" class="filter-chip" data-filter="Floral & Botanical">Floral &amp; Botanical</button>
+      <button type="button" class="filter-chip" data-filter="Spiced & Oud">Spiced &amp; Oud</button>
+    </div>
+
+    <div id="products-grid" class="products-grid"></div>
+  </section>
+
+  <footer class="site-footer">
+    twel:ve Architectural Parfumerie &bull; Compounded in Small Batches &bull; All Prices in INR (₹)
+  </footer>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // 1. CATALOG DATA & STATE (ALL 12 TWEL:VE PERFUMES IN INR)
+      // =========================================================================
+      const PERFUMES = [
+        {
+          id: 1,
+          no: 'NO. 01',
+          name: 'Azure Tide',
+          family: 'Aquatic & Fresh',
+          liquidTop: '#1e508a',
+          liquidBot: '#081b36',
+          meniscus: '#5897de',
+          price10: 899,
+          price50: 2899,
+          notes: { top: 'Sea Salt', heart: 'Blue Cypress', base: 'Driftwood' },
+          desc: 'Cold Atlantic sea spray over wet mineral slate, crushed sea fennel, and crisp white cedar.'
+        },
+        {
+          id: 2,
+          no: 'NO. 02',
+          name: 'Petrichor',
+          family: 'Aquatic & Fresh',
+          liquidTop: '#2c4c63',
+          liquidBot: '#12222e',
+          meniscus: '#6a9ab8',
+          price10: 949,
+          price50: 2999,
+          notes: { top: 'Rainwater', heart: 'Wet Slate', base: 'Vetiver Root' },
+          desc: 'First monsoon rain striking sun-baked granite, wild green fern, and cold silver mineral.'
+        },
+        {
+          id: 3,
+          no: 'NO. 03',
+          name: 'Salt Hour',
+          family: 'Aquatic & Fresh',
+          liquidTop: '#1e6e75',
+          liquidBot: '#0b2f33',
+          meniscus: '#5cc2cc',
+          price10: 899,
+          price50: 2899,
+          notes: { top: 'Bergamot', heart: 'Marine Kelp', base: 'White Amber' },
+          desc: 'Late afternoon coastal mist, sun-bleached driftwood, crushed sea herbs, and clean skin musk.'
+        },
+        {
+          id: 4,
+          no: 'NO. 04',
+          name: 'Ember Field',
+          family: 'Woody & Amber',
+          liquidTop: '#a84d18',
+          liquidBot: '#471c05',
+          meniscus: '#e3874f',
+          price10: 999,
+          price50: 3199,
+          notes: { top: 'Wild Saffron', heart: 'Charred Cedar', base: 'Resin Amber' },
+          desc: 'Smoldering dry heather at dusk, toasted cedarwood planks, and warm golden labdanum.'
+        },
+        {
+          id: 5,
+          no: 'NO. 05',
+          name: 'Santal Monolith',
+          family: 'Woody & Amber',
+          liquidTop: '#8c5a2b',
+          liquidBot: '#3b220b',
+          meniscus: '#cfa070',
+          price10: 1099,
+          price50: 3399,
+          notes: { top: 'Cardamom', heart: 'Mysore Sandal', base: 'Papyrus' },
+          desc: 'Creamy architectural sandalwood carved with dry papyrus, crushed cardamom pod, and iris butter.'
+        },
+        {
+          id: 6,
+          no: 'NO. 06',
+          name: 'Smoked Hinoki',
+          family: 'Woody & Amber',
+          liquidTop: '#6e583a',
+          liquidBot: '#291f12',
+          meniscus: '#b59d7b',
+          price10: 1049,
+          price50: 3299,
+          notes: { top: 'Yuzu Peel', heart: 'Hinoki Cypress', base: 'Oakmoss' },
+          desc: 'Steamed Japanese cypress timber, charred incense smoke, bitter yuzu zest, and forest moss.'
+        },
+        {
+          id: 7,
+          no: 'NO. 07',
+          name: 'Neroli Glass',
+          family: 'Floral & Botanical',
+          liquidTop: '#c48d25',
+          liquidBot: '#573b06',
+          meniscus: '#f2c56b',
+          price10: 949,
+          price50: 2999,
+          notes: { top: 'Bitter Orange', heart: 'Tunisian Neroli', base: 'Petitgrain' },
+          desc: 'Sunlit orange blossom distilled in cold spring water with crushed green leaves and white tea.'
+        },
+        {
+          id: 8,
+          no: 'NO. 08',
+          name: 'Iris Concrete',
+          family: 'Floral & Botanical',
+          liquidTop: '#5b5682',
+          liquidBot: '#221f36',
+          meniscus: '#9d97cc',
+          price10: 1099,
+          price50: 3499,
+          notes: { top: 'Angelica Seed', heart: 'Florentine Iris', base: 'Ambrette' },
+          desc: 'Cool chalky iris pallida over smooth architectural concrete, violet leaf, and powdery ambrette.'
+        },
+        {
+          id: 9,
+          no: 'NO. 09',
+          name: 'Figue Noir',
+          family: 'Floral & Botanical',
+          liquidTop: '#4a6b38',
+          liquidBot: '#1b2b12',
+          meniscus: '#8cb574',
+          price10: 949,
+          price50: 2999,
+          notes: { top: 'Crushed Fig Leaf', heart: 'Green Fig Sap', base: 'Cedar Bark' },
+          desc: 'Snapped wild fig branches dripping milky green sap, sun-warmed bark, and black tea leaf.'
+        },
+        {
+          id: 10,
+          no: 'NO. 10',
+          name: 'Velvet Oud',
+          family: 'Spiced & Oud',
+          liquidTop: '#6b2727',
+          liquidBot: '#290a0a',
+          meniscus: '#b85c5c',
+          price10: 1199,
+          price50: 3799,
+          notes: { top: 'Pink Pepper', heart: 'Damask Rose', base: 'Aged Agarwood' },
+          desc: 'Dark fermented agarwood wrapped in smoky crimson rose petals, black clove, and benzoin.'
+        },
+        {
+          id: 11,
+          no: 'NO. 11',
+          name: 'Black Cardamom',
+          family: 'Spiced & Oud',
+          liquidTop: '#423732',
+          liquidBot: '#171210',
+          meniscus: '#8a7870',
+          price10: 1099,
+          price50: 3499,
+          notes: { top: 'Black Pepper', heart: 'Roasted Cardamom', base: 'Guaiac Wood' },
+          desc: 'Smoky roasted Malabar cardamom pods crushed with dark coffee bean, birch tar, and guaiac.'
+        },
+        {
+          id: 12,
+          no: 'NO. 12',
+          name: 'Saffron Suede',
+          family: 'Spiced & Oud',
+          liquidTop: '#9c3c1c',
+          liquidBot: '#3d1305',
+          meniscus: '#de7c5b',
+          price10: 1149,
+          price50: 3599,
+          notes: { top: 'Kashmiri Saffron', heart: 'Brushed Suede', base: 'Tonka Bean' },
+          desc: 'Supple matte black suede infused with red saffron threads, incense resin, and dark tonka.'
+        }
+      ];
+
+      const WHATSAPP_PHONE = '919876543210';
+
+      const state = {
+        selectedId: 1,
+        studioSize: '50',
+        activeNoteStage: 'top',
+        engraveText: 'twel:ve',
+        zoomed: false,
+        filter: 'all',
+        cardSizes: {}
+      };
+
+      function formatINR(amount) {
+        return '₹' + Number(amount).toLocaleString('en-IN');
+      }
+
+      function buildWhatsAppURL(perfume, size, monogram) {
+        const price = size === '10' ? perfume.price10 : perfume.price50;
+        const customText = (monogram || '').trim();
+        const monogramLine =
+          customText && customText.toLowerCase() !== 'twel:ve'
+            ? `\n• Bottle Monogram: ${customText}`
+            : '';
+        const msg =
+          `Hello twel:ve, I would like to order:\n` +
+          `• Perfume: twel:ve · ${perfume.name} (${perfume.no})\n` +
+          `• Volume: ${size} ml Extrait de Parfum\n` +
+          `• Price: ${formatINR(price)}${monogramLine}`;
+        return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
+      }
+
+      // =========================================================================
+      // 2. SCROLL & HOLD POUR WAVE ENGINE
+      // =========================================================================
+      const floatingNav = document.getElementById('floating-nav');
+      const pourTrack = document.getElementById('top');
+      const pourSticky = document.getElementById('pour-sticky');
+      const pourCanvas = document.getElementById('pour-canvas');
+      const pourCtx = pourCanvas ? pourCanvas.getContext('2d') : null;
+      const pourInvLayer = document.getElementById('pour-inv-layer');
+
+      const POUR_CHAPTERS = [
+        {
+          kicker: '01 / 03 • Architectural Extrait',
+          word: 'twel:ve',
+          caption: 'Cold Atlantic sea spray over wet mineral slate, crushed sea fennel, and crisp white cedar.',
+          topColor: '#1e508a',
+          botColor: '#081b36',
+          meniscus: '#5897de'
+        },
+        {
+          kicker: '02 / 03 • Coastal Mineral',
+          word: 'SALT HOUR',
+          caption: 'Sea spray over sun-warmed driftwood. Crushed fennel, mineral kelp, white cedar.',
+          topColor: '#1e6e75',
+          botColor: '#0b2f33',
+          meniscus: '#5cc2cc'
+        },
+        {
+          kicker: '03 / 03 • Resinous Dusk',
+          word: 'EMBER FIELD',
+          caption: 'Dry heather after harvest. Charred vetiver root, wild saffron, warm resinous amber.',
+          topColor: '#a84d18',
+          botColor: '#471c05',
+          meniscus: '#e3874f'
+        }
+      ];
+
+      let pourProgress = 0;
+      let targetPourProgress = 0;
+      let isHoldingPour = false;
+      let streamAlpha = 0;
+      let activePourChapter = -1;
+
+      function lerpHexColor(hexA, hexB, t) {
+        const a = parseInt(hexA.replace('#', ''), 16);
+        const b = parseInt(hexB.replace('#', ''), 16);
+        const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+        const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+        const r = Math.round(rA + (rB - rA) * t);
+        const g = Math.round(gA + (gB - gA) * t);
+        const bl = Math.round(bA + (bB - bA) * t);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      function resizePourCanvas() {
+        if (!pourCanvas || !pourCtx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        pourCanvas.width = window.innerWidth * dpr;
+        pourCanvas.height = window.innerHeight * dpr;
+        pourCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateScrollProgress() {
+        if (!pourTrack) return;
+        const rect = pourTrack.getBoundingClientRect();
+        const scrollable = Math.max(1, rect.height - window.innerHeight);
+        const scrolled = Math.max(0, -rect.top);
+        targetPourProgress = Math.min(1.06, (scrolled / scrollable) * 1.06);
+      }
+
+      // =========================================================================
+      // 3. EXACT TWEL:VE 3D CRYSTAL FLACON MODEL (CANVAS 2D PHYSICS + SPRAY)
+      // =========================================================================
+      const bottleStage = document.getElementById('bottle-stage');
+      const bottleCanvas = document.getElementById('bottle-canvas');
+      const bottleCtx = bottleCanvas ? bottleCanvas.getContext('2d') : null;
+
+      const CAP = {
+        stops: ['#08090c', '#1c2028', '#3c4454', '#101318', '#252a34'],
+        collar: ['#12151a', '#424b5c', '#101317'],
+        rib: 'rgba(255, 255, 255, 0.1)'
+      };
+
+      const flaconPhysics = {
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        tilt: 0,
+        targetTilt: 0,
+        tiltVel: 0,
+        pitch: 0,
+        targetPitch: 0,
+        slosh: 0,
+        sloshVel: 0,
+        uncapped: false,
+        capLift: 0,
+        sprayPulse: 0,
+        refillLevel: 0.78,
+        mistParticles: []
+      };
+
+      function resizeBottleCanvas() {
+        if (!bottleCanvas || !bottleCtx || !bottleStage) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = bottleStage.getBoundingClientRect();
+        bottleCanvas.width = Math.max(260, rect.width) * dpr;
+        bottleCanvas.height = Math.max(320, rect.height) * dpr;
+        bottleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function playAtomizerHiss() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const actx = new AudioCtx();
+          const bufferSize = Math.floor(actx.sampleRate * 0.24);
+          const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = actx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = actx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 4200;
+          filter.Q.value = 1.4;
+
+          const gain = actx.createGain();
+          gain.gain.value = 0.14;
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(actx.destination);
+          noise.start();
+        } catch (_) {}
+      }
+
+      function triggerSpray() {
+        if (!flaconPhysics.uncapped) {
+          flaconPhysics.uncapped = true;
+          const uncapBtn = document.getElementById('btn-uncap');
+          if (uncapBtn) uncapBtn.textContent = 'Recap Flacon';
+        }
+        flaconPhysics.sprayPulse = 1.0;
+        flaconPhysics.sloshVel += 0.22;
+        playAtomizerHiss();
+
+        const perfume = PERFUMES.find((p) => p.id === state.selectedId) || PERFUMES[0];
+        const activeNote = perfume.notes[state.activeNoteStage] || perfume.notes.top;
+
+        for (let i = 0; i < 42; i++) {
+          const spread = (Math.random() - 0.5) * 140;
+          flaconPhysics.mistParticles.push({
+            x: (Math.random() - 0.5) * 14,
+            y: -152,
+            vx: spread * (0.65 + Math.random() * 0.7),
+            vy: -(115 + Math.random() * 145),
+            r: 4 + Math.random() * 14,
+            alpha: 0.78 + Math.random() * 0.2,
+            color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? perfume.meniscus : perfume.liquidTop,
+            life: 1.0,
+            decay: 0.85 + Math.random() * 0.45,
+            label: i === 0 ? `✦ ${activeNote}` : ''
+          });
+        }
+      }
+
+      function releaseBottleDrag(e) {
+        if (!flaconPhysics.dragging) return;
+        flaconPhysics.dragging = false;
+        if (e && e.pointerId !== undefined && bottleStage && bottleStage.releasePointerCapture) {
+          try { bottleStage.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        flaconPhysics.targetTilt = 0;
+        flaconPhysics.targetPitch = 0;
+      }
+
+      if (bottleStage) {
+        bottleStage.addEventListener('pointerdown', (e) => {
+          flaconPhysics.dragging = true;
+          flaconPhysics.lastX = e.clientX;
+          flaconPhysics.lastY = e.clientY;
+          if (bottleStage.setPointerCapture) {
+            try { bottleStage.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        });
+
+        bottleStage.addEventListener('pointermove', (e) => {
+          if (!flaconPhysics.dragging) return;
+          const dx = e.clientX - flaconPhysics.lastX;
+          const dy = e.clientY - flaconPhysics.lastY;
+          flaconPhysics.lastX = e.clientX;
+          flaconPhysics.lastY = e.clientY;
+
+          flaconPhysics.targetTilt = Math.max(-0.56, Math.min(0.56, flaconPhysics.targetTilt + dx * 0.0055));
+          flaconPhysics.targetPitch = Math.max(-0.5, Math.min(0.5, flaconPhysics.targetPitch + dy * 0.004));
+          flaconPhysics.sloshVel -= dx * 0.013;
+        });
+
+        bottleStage.addEventListener('pointerup', releaseBottleDrag);
+        bottleStage.addEventListener('pointercancel', releaseBottleDrag);
+        bottleStage.addEventListener('dblclick', () => triggerSpray());
+      }
+
+      function render3DBottle(dt, elapsed) {
+        if (!bottleCtx || !bottleCanvas) return;
+
+        const perfume = PERFUMES.find((p) => p.id === state.selectedId) || PERFUMES[0];
+        const k = flaconPhysics.dragging ? 160 : 72;
+        const damp = flaconPhysics.dragging ? 16 : 8.5;
+        const accel = (flaconPhysics.targetTilt - flaconPhysics.tilt) * k - flaconPhysics.tiltVel * damp;
+        flaconPhysics.tiltVel += accel * dt;
+        flaconPhysics.tilt += flaconPhysics.tiltVel * dt;
+        flaconPhysics.pitch += (flaconPhysics.targetPitch - flaconPhysics.pitch) * Math.min(1, dt * 10);
+
+        const sloshAccel = -accel * 0.36 - flaconPhysics.slosh * 36 - flaconPhysics.sloshVel * 3.2;
+        flaconPhysics.sloshVel += sloshAccel * dt;
+        flaconPhysics.slosh += flaconPhysics.sloshVel * dt;
+
+        // Refill & cap uncap-to-left animations
+        flaconPhysics.refillLevel += (0.78 - flaconPhysics.refillLevel) * Math.min(1, dt * 5.2);
+        const targetCapLift = flaconPhysics.uncapped ? 1 : 0;
+        flaconPhysics.capLift += (targetCapLift - flaconPhysics.capLift) * Math.min(1, dt * 8.0);
+        flaconPhysics.sprayPulse = Math.max(0, flaconPhysics.sprayPulse - dt * 4.5);
+
+        const vw = bottleCanvas.clientWidth;
+        const vh = bottleCanvas.clientHeight;
+        bottleCtx.clearRect(0, 0, vw, vh);
+
+        const zoomBoost = state.zoomed ? 1.28 : 1.0;
+        const sizeBoost = state.studioSize === '10' ? 0.92 : 1.02;
+        const baseScale = Math.min(vw / 340, vh / 440) * zoomBoost * sizeBoost;
+
+        const bw = 200;
+        const bh = 256;
+        const wall = 17;
+        const baseThick = 56;
+        const iw = bw - wall * 2;
+        const ih = bh - wall - baseThick;
+        const cavityTop = -bh / 2 + wall;
+
+        bottleCtx.save();
+        bottleCtx.translate(vw / 2, vh * 0.54 + Math.sin(elapsed * 1.4) * 3.0);
+        bottleCtx.scale(baseScale, baseScale);
+
+        // 1. Ground Contact Shadow & Fragrance Caustic Glow
+        bottleCtx.save();
+        bottleCtx.translate(Math.sin(flaconPhysics.tilt) * 38, bh / 2 + 26);
+        bottleCtx.scale(1, 0.2);
+
+        const contactGrad = bottleCtx.createRadialGradient(0, 0, 12, 0, 0, 125);
+        contactGrad.addColorStop(0, 'rgba(23, 22, 20, 0.28)');
+        contactGrad.addColorStop(0.55, 'rgba(23, 22, 20, 0.11)');
+        contactGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bottleCtx.fillStyle = contactGrad;
+        bottleCtx.beginPath();
+        bottleCtx.arc(0, 0, 125, 0, Math.PI * 2);
+        bottleCtx.fill();
+
+        const causticGrad = bottleCtx.createRadialGradient(0, 0, 2, 0, 0, 68);
+        causticGrad.addColorStop(0, perfume.liquidTop + '66');
+        causticGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bottleCtx.fillStyle = causticGrad;
+        bottleCtx.beginPath();
+        bottleCtx.arc(0, 0, 68, 0, Math.PI * 2);
+        bottleCtx.fill();
+        bottleCtx.restore();
+
+        bottleCtx.rotate(flaconPhysics.tilt);
+
+        // 2. Wide Black Rectangular Cuboid Cap (168px Wide) + Atomizer Nozzle
+        const capW = 168;
+        const capH = 52;
+        const collarW = 64;
+        const collarH = 13;
+        const neckH = 7;
+        const capY = -bh / 2 - neckH - collarH - capH;
+        const perspX = Math.sin(flaconPhysics.tilt) * 8.5;
+        const perspTop = Math.max(3, 6.0 - flaconPhysics.pitch * 4.5);
+
+        // Exposed Atomizer Pump Stem (visible when uncapped)
+        const pumpDepress = flaconPhysics.sprayPulse * 4;
+        bottleCtx.fillStyle = '#c8cfd6';
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.35)';
+        bottleCtx.lineWidth = 1;
+        bottleCtx.fillRect(-10, -bh / 2 - neckH - collarH - 12 + pumpDepress, 20, 12);
+        bottleCtx.strokeRect(-10, -bh / 2 - neckH - collarH - 12 + pumpDepress, 20, 12);
+        bottleCtx.fillStyle = '#16191c';
+        bottleCtx.beginPath();
+        bottleCtx.arc(0, -bh / 2 - neckH - collarH - 7 + pumpDepress, 2.2, 0, Math.PI * 2);
+        bottleCtx.fill();
+
+        // Glass Neck Ring
+        bottleCtx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.32)';
+        bottleCtx.lineWidth = 1.4;
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-22, -bh / 2 - neckH, 44, neckH + 3, 2);
+        bottleCtx.fill();
+        bottleCtx.stroke();
+
+        // Matching Black Collar
+        const collarGrad = bottleCtx.createLinearGradient(-collarW / 2, 0, collarW / 2, 0);
+        collarGrad.addColorStop(0.0, CAP.collar[0]);
+        collarGrad.addColorStop(0.22, CAP.collar[1]);
+        collarGrad.addColorStop(0.5, CAP.collar[2]);
+        collarGrad.addColorStop(0.82, CAP.collar[1]);
+        collarGrad.addColorStop(1.0, CAP.collar[0]);
+        bottleCtx.fillStyle = collarGrad;
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-collarW / 2, -bh / 2 - neckH - collarH, collarW, collarH, 2.5);
+        bottleCtx.fill();
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.42)';
+        bottleCtx.lineWidth = 1.1;
+        bottleCtx.stroke();
+
+        // Cap Group (Uncaps smoothly to the left side)
+        const lift = flaconPhysics.capLift;
+        bottleCtx.save();
+        bottleCtx.translate(-lift * 96, -lift * 34);
+        bottleCtx.rotate(-lift * 0.36);
+
+        // Main Wide Black Cuboid Cap Front Face
+        const capGrad = bottleCtx.createLinearGradient(-capW / 2, capY, capW / 2, capY + capH);
+        capGrad.addColorStop(0.0, CAP.stops[0]);
+        capGrad.addColorStop(0.2, CAP.stops[2]);
+        capGrad.addColorStop(0.52, CAP.stops[1]);
+        capGrad.addColorStop(0.82, CAP.stops[4]);
+        capGrad.addColorStop(1.0, CAP.stops[3]);
+        bottleCtx.fillStyle = capGrad;
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-capW / 2, capY, capW, capH, 5);
+        bottleCtx.fill();
+
+        // 3D Perspective Side Return Facet
+        if (Math.abs(perspX) > 0.6) {
+          const isTiltedRight = perspX > 0;
+          const sideEdgeX = isTiltedRight ? -capW / 2 : capW / 2;
+          const sideOuterX = sideEdgeX - perspX;
+          bottleCtx.beginPath();
+          bottleCtx.moveTo(sideEdgeX, capY + 2);
+          bottleCtx.lineTo(sideOuterX, capY + perspTop);
+          bottleCtx.lineTo(sideOuterX, capY + capH - 2);
+          bottleCtx.lineTo(sideEdgeX, capY + capH - 1);
+          bottleCtx.closePath();
+          bottleCtx.fillStyle = isTiltedRight ? CAP.stops[0] : CAP.stops[3];
+          bottleCtx.fill();
+          bottleCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+          bottleCtx.lineWidth = 1.1;
+          bottleCtx.stroke();
+        }
+
+        // 3D Perspective Top Face Highlight
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(-capW / 2 + 2.5, capY + 1);
+        bottleCtx.lineTo(-capW / 2 + 7 - perspX * 0.75, capY - perspTop);
+        bottleCtx.lineTo(capW / 2 - 7 - perspX * 0.75, capY - perspTop);
+        bottleCtx.lineTo(capW / 2 - 2.5, capY + 1);
+        bottleCtx.closePath();
+        const topFaceGrad = bottleCtx.createLinearGradient(-capW / 2, capY - perspTop, capW / 2, capY);
+        topFaceGrad.addColorStop(0.0, CAP.stops[1]);
+        topFaceGrad.addColorStop(0.45, CAP.stops[2]);
+        topFaceGrad.addColorStop(1.0, CAP.stops[4]);
+        bottleCtx.fillStyle = topFaceGrad;
+        bottleCtx.fill();
+        bottleCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        bottleCtx.lineWidth = 1.1;
+        bottleCtx.stroke();
+
+        // Horizontal Brushed Grain & Vertical Chamfer Bevels
+        bottleCtx.strokeStyle = CAP.rib;
+        bottleCtx.lineWidth = 0.85;
+        for (let ry = capY + 5; ry <= capY + capH - 4; ry += 3.5) {
+          bottleCtx.beginPath();
+          bottleCtx.moveTo(-capW / 2 + 4, ry);
+          bottleCtx.lineTo(capW / 2 - 4, ry);
+          bottleCtx.stroke();
+        }
+
+        const leftChamfer = bottleCtx.createLinearGradient(-capW / 2, 0, -capW / 2 + 10, 0);
+        leftChamfer.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+        leftChamfer.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        bottleCtx.fillStyle = leftChamfer;
+        bottleCtx.fillRect(-capW / 2 + 1, capY + 2, 9, capH - 4);
+
+        const rightChamfer = bottleCtx.createLinearGradient(capW / 2 - 9, 0, capW / 2, 0);
+        rightChamfer.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        rightChamfer.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+        bottleCtx.fillStyle = rightChamfer;
+        bottleCtx.fillRect(capW / 2 - 9, capY + 2, 8, capH - 4);
+
+        bottleCtx.strokeStyle = 'rgba(10, 12, 16, 0.75)';
+        bottleCtx.lineWidth = 1.4;
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-capW / 2, capY, capW, capH, 5);
+        bottleCtx.stroke();
+
+        bottleCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        bottleCtx.lineWidth = 1.1;
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(-capW / 2 + 4, capY + 1.2);
+        bottleCtx.lineTo(capW / 2 - 4, capY + 1.2);
+        bottleCtx.stroke();
+        bottleCtx.restore();
+
+        // 3. Outer Crystal Glass Shell
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-bw / 2, -bh / 2, bw, bh, 14);
+        const outerGlassGrad = bottleCtx.createLinearGradient(-bw / 2, -bh / 2, bw / 2, bh / 2);
+        outerGlassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
+        outerGlassGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.34)');
+        outerGlassGrad.addColorStop(0.75, 'rgba(230, 226, 218, 0.42)');
+        outerGlassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.82)');
+        bottleCtx.fillStyle = outerGlassGrad;
+        bottleCtx.fill();
+
+        // 4. Inner Cavity & Gravity-Leveled Sloshing Fragrance Liquid
+        bottleCtx.save();
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-iw / 2, cavityTop, iw, ih, 8);
+        bottleCtx.clip();
+
+        bottleCtx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        bottleCtx.fillRect(-iw, -bh, iw * 2, bh * 2);
+
+        // Internal curved atomizer dip tube
+        bottleCtx.strokeStyle = 'rgba(60, 56, 50, 0.34)';
+        bottleCtx.lineWidth = 2.4;
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(0, cavityTop - 4);
+        bottleCtx.quadraticCurveTo(3, 8, 22, cavityTop + ih - 4);
+        bottleCtx.stroke();
+
+        // Counter-rotate liquid so surface stays horizontally level with gravity
+        bottleCtx.save();
+        bottleCtx.rotate(-flaconPhysics.tilt + flaconPhysics.slosh);
+
+        const liquidLevelY =
+          cavityTop + ih * (1 - flaconPhysics.refillLevel) + flaconPhysics.pitch * 18;
+        const waveAmp = 2.0 + Math.min(8.5, Math.abs(flaconPhysics.sloshVel) * 4.2);
+
+        // Back meniscus layer
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(-300, 300);
+        for (let lx = -300; lx <= 300; lx += 10) {
+          bottleCtx.lineTo(lx, liquidLevelY - 4.5 + Math.sin(lx * 0.042 + elapsed * 3.8) * waveAmp);
+        }
+        bottleCtx.lineTo(300, 300);
+        bottleCtx.closePath();
+        bottleCtx.fillStyle = perfume.liquidTop;
+        bottleCtx.fill();
+
+        // Primary fragrance liquid volume
+        const liqGrad = bottleCtx.createLinearGradient(0, liquidLevelY, 0, 145);
+        liqGrad.addColorStop(0, perfume.liquidTop);
+        liqGrad.addColorStop(0.65, perfume.liquidBot);
+        liqGrad.addColorStop(1, perfume.liquidTop);
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(-300, 300);
+        for (let lx = -300; lx <= 300; lx += 10) {
+          bottleCtx.lineTo(lx, liquidLevelY + Math.cos(lx * 0.048 - elapsed * 3.2) * (waveAmp * 0.85));
+        }
+        bottleCtx.lineTo(300, 300);
+        bottleCtx.closePath();
+        bottleCtx.fillStyle = liqGrad;
+        bottleCtx.fill();
+
+        // Luminous meniscus surface rim line
+        bottleCtx.strokeStyle = perfume.meniscus;
+        bottleCtx.lineWidth = 2.1;
+        bottleCtx.beginPath();
+        for (let lx = -280; lx <= 280; lx += 10) {
+          const wy = liquidLevelY + Math.cos(lx * 0.048 - elapsed * 3.2) * (waveAmp * 0.85);
+          if (lx === -280) bottleCtx.moveTo(lx, wy);
+          else bottleCtx.lineTo(lx, wy);
+        }
+        bottleCtx.stroke();
+
+        bottleCtx.restore();
+        bottleCtx.restore();
+
+        // 5. Heavy Solid Glass Base Refraction Block
+        const baseTopY = bh / 2 - baseThick;
+        bottleCtx.save();
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-bw / 2, -bh / 2, bw, bh, 14);
+        bottleCtx.clip();
+
+        const baseGrad = bottleCtx.createLinearGradient(0, baseTopY, 0, bh / 2);
+        baseGrad.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+        baseGrad.addColorStop(0.5, perfume.liquidBot + '38');
+        baseGrad.addColorStop(1, 'rgba(23, 22, 20, 0.18)');
+        bottleCtx.fillStyle = baseGrad;
+        bottleCtx.fillRect(-bw / 2, baseTopY, bw, baseThick + 4);
+
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.28)';
+        bottleCtx.lineWidth = 1.6;
+        bottleCtx.beginPath();
+        bottleCtx.moveTo(-iw / 2 + 6, baseTopY);
+        bottleCtx.lineTo(iw / 2 - 6, baseTopY);
+        bottleCtx.stroke();
+        bottleCtx.restore();
+
+        // 6. Crisp Square Chamfered Corner Bevels & Sidewall Refraction
+        bottleCtx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+        bottleCtx.lineWidth = 1.6;
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-bw / 2 + 7, -bh / 2 + 7, bw - 14, bh - 14, 10);
+        bottleCtx.stroke();
+
+        const leftWallRefraction = bottleCtx.createLinearGradient(-bw / 2 + 2, 0, -iw / 2, 0);
+        leftWallRefraction.addColorStop(0, 'rgba(255, 255, 255, 0.35)');
+        leftWallRefraction.addColorStop(0.55, 'rgba(255, 255, 255, 0.06)');
+        leftWallRefraction.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
+        bottleCtx.fillStyle = leftWallRefraction;
+        bottleCtx.fillRect(-bw / 2 + 2, -bh / 2 + 12, wall - 2, bh - 24);
+
+        const rightWallRefraction = bottleCtx.createLinearGradient(iw / 2, 0, bw / 2 - 2, 0);
+        rightWallRefraction.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+        rightWallRefraction.addColorStop(0.45, 'rgba(255, 255, 255, 0.05)');
+        rightWallRefraction.addColorStop(1, 'rgba(255, 255, 255, 0.35)');
+        bottleCtx.fillStyle = rightWallRefraction;
+        bottleCtx.fillRect(iw / 2, -bh / 2 + 12, wall - 2, bh - 24);
+
+        // 7. Outer & Inner Crystal Rim Outlines + Studio Softbox Highlights
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-bw / 2, -bh / 2, bw, bh, 14);
+        bottleCtx.lineWidth = 2.5;
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.44)';
+        bottleCtx.stroke();
+
+        bottleCtx.beginPath();
+        bottleCtx.roundRect(-iw / 2, cavityTop, iw, ih, 8);
+        bottleCtx.lineWidth = 1.6;
+        bottleCtx.strokeStyle = 'rgba(23, 22, 20, 0.28)';
+        bottleCtx.stroke();
+
+        const leftSpec = bottleCtx.createLinearGradient(-bw / 2 + 4, 0, -bw / 2 + 18, 0);
+        leftSpec.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+        leftSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        bottleCtx.fillStyle = leftSpec;
+        bottleCtx.fillRect(-bw / 2 + 4, -bh / 2 + 18, 14, bh - 36);
+
+        const rightSpec = bottleCtx.createLinearGradient(bw / 2 - 14, 0, bw / 2 - 4, 0);
+        rightSpec.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        rightSpec.addColorStop(1, 'rgba(255, 255, 255, 0.58)');
+        bottleCtx.fillStyle = rightSpec;
+        bottleCtx.fillRect(bw / 2 - 14, -bh / 2 + 20, 10, bh - 40);
+
+        // 8. Silk-Screened Glass Typography ("twel:ve" or custom monogram)
+        const monogram = ((state.engraveText || 'twel:ve').trim() || 'twel:ve').toLowerCase();
+        bottleCtx.textAlign = 'center';
+        bottleCtx.fillStyle = '#ffffff';
+        bottleCtx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+        bottleCtx.shadowBlur = 7;
+
+        bottleCtx.font = '700 28px "Cormorant Garamond", Georgia, serif';
+        bottleCtx.fillText(monogram, 0, 2);
+
+        bottleCtx.font = '600 9.5px "Inter", sans-serif';
+        bottleCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        bottleCtx.fillText(perfume.name.toUpperCase(), 0, 21);
+
+        bottleCtx.font = '400 7.5px "Inter", sans-serif';
+        bottleCtx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        bottleCtx.fillText(`${perfume.no}  •  ${state.studioSize} ML`, 0, 35);
+
+        bottleCtx.shadowBlur = 0;
+
+        // 9. High-Contrast Atomizer Vapor Mist Plume
+        for (let i = flaconPhysics.mistParticles.length - 1; i >= 0; i--) {
+          const p = flaconPhysics.mistParticles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.r += 16 * dt;
+          p.life -= p.decay * dt;
+
+          if (p.life <= 0) {
+            flaconPhysics.mistParticles.splice(i, 1);
+            continue;
+          }
+
+          const alpha = Math.max(0, p.life * p.alpha);
+          bottleCtx.save();
+          bottleCtx.globalAlpha = alpha;
+          const mGrad = bottleCtx.createRadialGradient(p.x, p.y, 0.5, p.x, p.y, p.r);
+          mGrad.addColorStop(0, p.color);
+          mGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          bottleCtx.fillStyle = mGrad;
+          bottleCtx.beginPath();
+          bottleCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bottleCtx.fill();
+
+          if (p.label) {
+            bottleCtx.font = '600 11px "Inter", sans-serif';
+            bottleCtx.fillStyle = '#16191c';
+            bottleCtx.textAlign = 'center';
+            bottleCtx.fillText(p.label, p.x, p.y - p.r - 6);
+          }
+          bottleCtx.restore();
+        }
+
+        bottleCtx.restore();
+      }
+
+      // =========================================================================
+      // 4. UI RENDERERS (SWATCH STRIP, STUDIO PANEL & 12-PERFUME INR GRID)
+      // =========================================================================
+      function updateStudioPriceAndWhatsApp() {
+        const perfume = PERFUMES.find((p) => p.id === state.selectedId) || PERFUMES[0];
+        const price = state.studioSize === '10' ? perfume.price10 : perfume.price50;
+
+        const btnSize10 = document.getElementById('btn-studio-size-10');
+        const btnSize50 = document.getElementById('btn-studio-size-50');
+        const waLabel = document.getElementById('studio-wa-label');
+        const waBtn = document.getElementById('btn-studio-wa');
+
+        if (btnSize10) btnSize10.textContent = `10 ml — ${formatINR(perfume.price10)}`;
+        if (btnSize50) btnSize50.textContent = `50 ml — ${formatINR(perfume.price50)}`;
+        if (waLabel) waLabel.textContent = `Order on WhatsApp — ${formatINR(price)}`;
+        if (waBtn) waBtn.href = buildWhatsAppURL(perfume, state.studioSize, state.engraveText);
+      }
+
+      function selectPerfume(id, scrollIntoStudio) {
+        const perfume = PERFUMES.find((p) => p.id === id) || PERFUMES[0];
+        state.selectedId = perfume.id;
+        flaconPhysics.refillLevel = 0.16;
+        flaconPhysics.sloshVel += 0.24;
+
+        const setElText = (elId, val) => {
+          const el = document.getElementById(elId);
+          if (el) el.textContent = val;
+        };
+
+        setElText('studio-backdrop-word', `TWEL:VE · ${perfume.name.toUpperCase()}`);
+        setElText('spec-number', `TWEL:VE • ${perfume.no}`);
+        setElText('spec-family', perfume.family);
+        setElText('spec-title', `twel:ve · ${perfume.name}`);
+        setElText('spec-desc', perfume.desc);
+        setElText('note-top', perfume.notes.top);
+        setElText('note-heart', perfume.notes.heart);
+        setElText('note-base', perfume.notes.base);
+
+        document.querySelectorAll('.swatch-chip').forEach((chip) => {
+          chip.classList.toggle('active', Number(chip.dataset.id) === perfume.id);
+        });
+
+        updateStudioPriceAndWhatsApp();
+
+        if (scrollIntoStudio) {
+          scrollToSectionBelowNav('studio');
+        }
+      }
+
+      function renderSwatchStrip() {
+        const strip = document.getElementById('swatch-strip');
+        if (!strip) return;
+        strip.innerHTML = PERFUMES.map(
+          (p) => `
+            <button type="button" class="swatch-chip ${p.id === state.selectedId ? 'active' : ''}" data-id="${p.id}">
+              <span class="swatch-dot" style="background: linear-gradient(135deg, ${p.liquidTop}, ${p.liquidBot});"></span>
+              <span>twel:ve · ${p.name}</span>
+            </button>
+          `
+        ).join('');
+
+        strip.querySelectorAll('.swatch-chip').forEach((btn) => {
+          btn.addEventListener('click', () => selectPerfume(Number(btn.dataset.id), false));
+        });
+      }
+
+      function renderProductsGrid() {
+        const grid = document.getElementById('products-grid');
+        if (!grid) return;
+        const list =
+          state.filter === 'all'
+            ? PERFUMES
+            : PERFUMES.filter((p) => p.family === state.filter);
+
+        grid.innerHTML = list
+          .map((p) => {
+            const activeSize = state.cardSizes[p.id] || '50';
+            const price = activeSize === '10' ? p.price10 : p.price50;
+            const waHref = buildWhatsAppURL(p, activeSize, 'twel:ve');
+
+            return `
+            <article class="product-card">
+              <div class="card-visual" data-inspect-id="${p.id}" title="Inspect twel:ve · ${p.name} in 3D">
+                <span class="card-badge-no">TWEL:VE &bull; ${p.no}</span>
+
+                <svg width="96" height="132" viewBox="0 0 96 132" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="liq-${p.id}" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="${p.liquidTop}" />
+                      <stop offset="100%" stop-color="${p.liquidBot}" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="14" y="10" width="68" height="22" rx="3" fill="#16191c" />
+                  <rect x="39" y="32" width="18" height="6" rx="1" fill="#bfc6ce" />
+                  <rect x="10" y="38" width="76" height="86" rx="7" fill="rgba(255,255,255,0.55)" stroke="rgba(22,25,28,0.22)" stroke-width="1.4" />
+                  <rect x="16" y="56" width="64" height="52" rx="4" fill="url(#liq-${p.id})" />
+                  <line x1="15" y1="109" x2="81" y2="109" stroke="rgba(255,255,255,0.8)" stroke-width="1.4" />
+                  <rect x="27" y="67" width="42" height="26" rx="3" fill="rgba(16,20,26,0.68)" />
+                  <text x="48" y="79" text-anchor="middle" fill="#ffffff" font-size="6.5" font-weight="700" font-family="Georgia, serif">TWEL:VE</text>
+                  <text x="48" y="88" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="5" font-family="Inter, sans-serif">${p.no}</text>
+                </svg>
+
+                <span class="card-inspect-hint">View in 3D</span>
+              </div>
+
+              <div>
+                <div class="card-brand">twel:ve &bull; ${p.family}</div>
+                <h3 class="card-name">twel:ve &middot; ${p.name}</h3>
+                <p class="card-notes">${p.notes.top} &bull; ${p.notes.heart} &bull; ${p.notes.base}</p>
+              </div>
+
+              <div class="card-sizes">
+                <button type="button" class="card-size-btn ${activeSize === '10' ? 'active' : ''}" data-card-id="${p.id}" data-size="10">
+                  10 ml &middot; ${formatINR(p.price10)}
+                </button>
+                <button type="button" class="card-size-btn ${activeSize === '50' ? 'active' : ''}" data-card-id="${p.id}" data-size="50">
+                  50 ml &middot; ${formatINR(p.price50)}
+                </button>
+              </div>
+
+              <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn-wa">
+                <span>Order on WhatsApp &mdash; ${formatINR(price)}</span>
+              </a>
+            </article>
+          `;
+          })
+          .join('');
+
+        grid.querySelectorAll('[data-inspect-id]').forEach((el) => {
+          el.addEventListener('click', () => {
+            selectPerfume(Number(el.dataset.inspectId), true);
+          });
+        });
+
+        grid.querySelectorAll('.card-size-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cardSizes[Number(btn.dataset.cardId)] = btn.dataset.size;
+            renderProductsGrid();
+          });
+        });
+      }
+
+      if (pourSticky) {
+        pourSticky.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('a, button')) return;
+          isHoldingPour = true;
+        });
+      }
+      window.addEventListener('pointerup', () => {
+        isHoldingPour = false;
+      });
+
+      function renderPourWave(dt, elapsed) {
+        if (!pourCtx || !pourCanvas) return;
+        if (isHoldingPour) {
+          targetPourProgress = Math.min(1.06, targetPourProgress + dt * 0.34);
+        }
+
+        const prevProgress = pourProgress;
+        pourProgress += (targetPourProgress - pourProgress) * 0.08;
+        const deltaFill = Math.abs(pourProgress - prevProgress);
+
+        const isPouringNow = isHoldingPour || deltaFill > 0.0008;
+        streamAlpha += ((isPouringNow && pourProgress < 1.02 ? 1 : 0) - streamAlpha) * Math.min(1, dt * 9);
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const clamped = Math.max(0, Math.min(1, pourProgress));
+        const currentMl = Math.round(clamped * 50);
+
+        const chapterIdx = clamped < 0.34 ? 0 : clamped < 0.68 ? 1 : 2;
+        const chapter = POUR_CHAPTERS[chapterIdx];
+
+        if (chapterIdx !== activePourChapter) {
+          activePourChapter = chapterIdx;
+          const setT = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+          setT('pour-kicker-base', chapter.kicker);
+          setT('pour-kicker-inv', chapter.kicker);
+          setT('pour-word-base', chapter.word);
+          setT('pour-word-inv', chapter.word);
+          setT('pour-caption-base', chapter.caption);
+          setT('pour-caption-inv', chapter.caption);
+        }
+
+        const subText = `${isHoldingPour ? 'Pouring Fragrance' : 'Scroll or Hold to Pour'} • ${currentMl} ml / 50 ml`;
+        const subBase = document.getElementById('pour-sub-base');
+        const subInv = document.getElementById('pour-sub-inv');
+        if (subBase) subBase.textContent = subText;
+        if (subInv) subInv.textContent = subText;
+
+        let blendTop = chapter.topColor;
+        let blendBot = chapter.botColor;
+        let blendMeniscus = chapter.meniscus;
+        if (clamped < 0.5) {
+          const t = clamped * 2;
+          blendTop = lerpHexColor(POUR_CHAPTERS[0].topColor, POUR_CHAPTERS[1].topColor, t);
+          blendBot = lerpHexColor(POUR_CHAPTERS[0].botColor, POUR_CHAPTERS[1].botColor, t);
+          blendMeniscus = lerpHexColor(POUR_CHAPTERS[0].meniscus, POUR_CHAPTERS[1].meniscus, t);
+        } else {
+          const t = (clamped - 0.5) * 2;
+          blendTop = lerpHexColor(POUR_CHAPTERS[1].topColor, POUR_CHAPTERS[2].topColor, t);
+          blendBot = lerpHexColor(POUR_CHAPTERS[1].botColor, POUR_CHAPTERS[2].botColor, t);
+          blendMeniscus = lerpHexColor(POUR_CHAPTERS[1].meniscus, POUR_CHAPTERS[2].meniscus, t);
+        }
+
+        pourCtx.clearRect(0, 0, w, h);
+
+        const baseSurfaceY = h * (1 - pourProgress);
+        const amp = 11 + Math.sin(elapsed * 2.1) * 3.5 + streamAlpha * 7;
+
+        if (streamAlpha > 0.02 && baseSurfaceY > 8) {
+          const streamX = w * 0.5 + Math.sin(elapsed * 4.5) * 2.2;
+          const streamW = 7 + streamAlpha * 6;
+
+          pourCtx.save();
+          pourCtx.globalAlpha = streamAlpha * 0.9;
+
+          const streamGrad = pourCtx.createLinearGradient(streamX, 0, streamX, baseSurfaceY);
+          streamGrad.addColorStop(0, blendMeniscus);
+          streamGrad.addColorStop(0.5, blendTop);
+          streamGrad.addColorStop(1, blendBot);
+
+          pourCtx.fillStyle = streamGrad;
+          pourCtx.beginPath();
+          pourCtx.moveTo(streamX - streamW * 0.72, 0);
+          pourCtx.lineTo(streamX + streamW * 0.72, 0);
+          pourCtx.lineTo(streamX + streamW * 0.34, baseSurfaceY + 8);
+          pourCtx.lineTo(streamX - streamW * 0.34, baseSurfaceY + 8);
+          pourCtx.closePath();
+          pourCtx.fill();
+
+          pourCtx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+          pourCtx.fillRect(streamX - 1.3, 0, 2.6, baseSurfaceY);
+
+          for (let r = 0; r < 3; r++) {
+            const ripplePhase = (elapsed * 1.9 + r * 0.33) % 1;
+            const rx = 16 + ripplePhase * 92;
+            const ry = 3.5 + ripplePhase * 14;
+            pourCtx.strokeStyle = blendMeniscus;
+            pourCtx.globalAlpha = streamAlpha * (1 - ripplePhase) * 0.7;
+            pourCtx.lineWidth = 1.6;
+            pourCtx.beginPath();
+            pourCtx.ellipse(streamX, baseSurfaceY, rx, ry, 0, 0, Math.PI * 2);
+            pourCtx.stroke();
+          }
+          pourCtx.restore();
+        }
+
+        if (pourProgress > 0.002) {
+          pourCtx.beginPath();
+          pourCtx.moveTo(0, h);
+          pourCtx.lineTo(0, baseSurfaceY - 7);
+          for (let x = 0; x <= w; x += 14) {
+            const y = baseSurfaceY - 7 + Math.cos(x * 0.0065 - elapsed * 1.8) * (amp * 0.85);
+            pourCtx.lineTo(x, y);
+          }
+          pourCtx.lineTo(w, h);
+          pourCtx.closePath();
+          pourCtx.fillStyle = blendBot;
+          pourCtx.globalAlpha = 0.45;
+          pourCtx.fill();
+          pourCtx.globalAlpha = 1;
+
+          pourCtx.beginPath();
+          pourCtx.moveTo(0, h);
+          pourCtx.lineTo(0, baseSurfaceY);
+          for (let x = 0; x <= w; x += 10) {
+            const y =
+              baseSurfaceY +
+              Math.sin(x * 0.0085 + elapsed * 2.5) * amp +
+              Math.cos(x * 0.017 - elapsed * 1.9) * (amp * 0.35);
+            pourCtx.lineTo(x, y);
+          }
+          pourCtx.lineTo(w, h);
+          pourCtx.closePath();
+
+          const grad = pourCtx.createLinearGradient(0, baseSurfaceY - 20, 0, h);
+          grad.addColorStop(0, blendTop);
+          grad.addColorStop(1, blendBot);
+          pourCtx.fillStyle = grad;
+          pourCtx.fill();
+
+          pourCtx.beginPath();
+          for (let x = 0; x <= w; x += 10) {
+            const y =
+              baseSurfaceY +
+              Math.sin(x * 0.0085 + elapsed * 2.5) * amp +
+              Math.cos(x * 0.017 - elapsed * 1.9) * (amp * 0.35);
+            if (x === 0) pourCtx.moveTo(x, y);
+            else pourCtx.lineTo(x, y);
+          }
+          pourCtx.strokeStyle = blendMeniscus;
+          pourCtx.lineWidth = 2.4;
+          pourCtx.stroke();
+        }
+
+        const clipPoints = [];
+        for (let i = 0; i <= 24; i++) {
+          const pct = (i / 24) * 100;
+          const x = (i / 24) * w;
+          const y =
+            baseSurfaceY +
+            Math.sin(x * 0.0085 + elapsed * 2.5) * amp +
+            Math.cos(x * 0.017 - elapsed * 1.9) * (amp * 0.35);
+          const yPct = Math.max(0, Math.min(100, (y / h) * 100));
+          clipPoints.push(`${pct.toFixed(1)}% ${yPct.toFixed(1)}%`);
+        }
+        clipPoints.push('100% 100%', '0% 100%');
+
+        if (pourInvLayer) {
+          pourInvLayer.style.clipPath = `polygon(${clipPoints.join(', ')})`;
+        }
+
+        if (floatingNav) {
+          if (baseSurfaceY < 72) {
+            floatingNav.classList.add('submerged');
+          } else {
+            floatingNav.classList.remove('submerged');
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5. NAVIGATION & EVENT LISTENERS
+      // =========================================================================
+      function scrollToSectionBelowNav(sectionId) {
+        const targetEl = document.getElementById(sectionId);
+        if (!targetEl) return;
+        const navOffset = floatingNav ? floatingNav.offsetHeight + 24 : 96;
+        const y = targetEl.getBoundingClientRect().top + window.scrollY - navOffset;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('[data-nav-target]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const targetId = link.getAttribute('data-nav-target');
+          if (targetId && document.getElementById(targetId)) {
+            e.preventDefault();
+            scrollToSectionBelowNav(targetId);
+          }
+        });
+      });
+
+      const btnPourNow = document.getElementById('btn-pour-now');
+      if (btnPourNow) {
+        btnPourNow.addEventListener('click', () => {
+          targetPourProgress = 1.04;
+          setTimeout(() => {
+            scrollToSectionBelowNav('studio');
+          }, 560);
+        });
+      }
+
+      const btnUncap = document.getElementById('btn-uncap');
+      if (btnUncap) {
+        btnUncap.addEventListener('click', (e) => {
+          flaconPhysics.uncapped = !flaconPhysics.uncapped;
+          e.currentTarget.textContent = flaconPhysics.uncapped ? 'Recap Flacon' : 'Uncap Flacon';
+        });
+      }
+
+      const btnSpray = document.getElementById('btn-spray');
+      if (btnSpray) {
+        btnSpray.addEventListener('click', () => triggerSpray());
+      }
+
+      const btnZoom = document.getElementById('btn-zoom');
+      if (btnZoom) {
+        btnZoom.addEventListener('click', (e) => {
+          state.zoomed = !state.zoomed;
+          e.currentTarget.textContent = state.zoomed ? '1.0× Full View' : '1.4× Glass Zoom';
+        });
+      }
+
+      document.querySelectorAll('.pyramid-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.pyramid-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeNoteStage = btn.dataset.stage;
+          triggerSpray();
+        });
+      });
+
+      const engraveInput = document.getElementById('engrave-input');
+      if (engraveInput) {
+        engraveInput.addEventListener('input', (e) => {
+          state.engraveText = e.target.value;
+          updateStudioPriceAndWhatsApp();
+        });
+      }
+
+      document.querySelectorAll('[data-studio-size]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.studioSize = btn.dataset.studioSize;
+          document.querySelectorAll('[data-studio-size]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          updateStudioPriceAndWhatsApp();
+        });
+      });
+
+      document.querySelectorAll('.filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.filter-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          state.filter = chip.dataset.filter;
+          renderProductsGrid();
+        });
+      });
+
+      window.addEventListener('scroll', updateScrollProgress, { passive: true });
+      window.addEventListener('resize', () => {
+        resizePourCanvas();
+        resizeBottleCanvas();
+      });
+
+      renderSwatchStrip();
+      selectPerfume(1, false);
+      renderProductsGrid();
+      resizePourCanvas();
+      resizeBottleCanvas();
+      updateScrollProgress();
+
+      let lastFrameTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const elapsed = now / 1000;
+
+        renderPourWave(dt, elapsed);
+        render3DBottle(dt, elapsed);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

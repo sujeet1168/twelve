@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# twel:ve — Interactive 3D Fragrance Storefront
 
-## Getting Started
+Architectural extrait de parfum storefront built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and lightweight **HTML5 Canvas 2D** physics.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Perfume Page Loader**: Lightweight CSS-animated crystal flacon veil shown briefly on initial load while fonts and client islands initialize.
+- **Scroll & Hold Liquid Pour Hero**: Canvas 2D rising liquid wave synchronized with clipped dual-layer typography across 3 fragrance chapters, offscreen `IntersectionObserver` pausing, and `prefers-reduced-motion` support.
+- **Interactive 3D Crystal Flacon Studio**: High-DPI sculpted crystal flacon ported faithfully from the prototype with gravity-leveled water slosh physics, brushed cuboid cap uncapping, atomizer mist burst + Web Audio hiss, `1.4×` zoom, clickable olfactory pyramid notes, live glass monogramming, and `10 ml` / `50 ml` INR pricing.
+- **Perfume Collection & Filtering**: Responsive 12-scent catalog with family filters, per-card size toggles, one-tap 3D inspection, and prefilled WhatsApp ordering.
+- **Glass/Liquid About & Modern Footer**: Translucent glassmorphic compounding section synced to the active perfume tone, paired with a slate-obsidian architectural footer.
+- **Privacy-Safe Funnel Analytics**: Non-blocking client event tracking posted to `/api/events`.
+
+## Folder Structure
+
+```text
+src/
+├── app/
+│   ├── api/
+│   │   ├── events/route.ts      # Funnel analytics endpoint (POST /api/events)
+│   │   └── health/route.ts      # Container healthcheck endpoint (GET /api/health)
+│   ├── globals.css              # Tailwind v4 tokens & loader animations
+│   ├── layout.tsx               # Fonts (Bodoni Moda, Cormorant Garamond, Inter) & metadata
+│   └── page.tsx                 # Static entry resolving storefront configuration
+├── components/
+│   ├── about/                   # Glass/liquid compounding house About Us section
+│   ├── catalog/                 # Filterable 12-perfume product grid
+│   ├── hero/                    # Canvas 2D scroll & hold liquid pour hero
+│   ├── layout/                  # Floating pill navbar & modern animated footer
+│   ├── loader/                  # Perfume bottle initial load veil
+│   └── studio/                  # Crystal flacon renderer, canvas loader & studio controls
+├── context/                     # Shared React storefront state & hooks
+├── data/                        # 12 twel:ve perfumes, families & pour chapters
+└── lib/                         # Config, INR/WhatsApp formatting, audio & analytics
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quick Start (Local)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+See [SETUP.md](SETUP.md) for full sharing, `npm` fallback, and troubleshooting guidelines.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Prerequisites: **Node.js 20+** and **Bun** (`>= 1.1`).
 
-## Learn More
+```bash
+cp .env.example .env.local
+bun install
+bun run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open [http://localhost:3000](http://localhost:3000).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run with Docker (Recommended for Sharing)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Build and run the production standalone container:
 
-## Deploy on Vercel
+```bash
+docker build -t twel-ve-storefront .
+docker run -d -p 3000:3000 -e WHATSAPP_PHONE=919876543210 --name twel-ve twel-ve-storefront
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Or using Docker Compose:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+docker compose up --build -d
+```
+
+To share the container image directly without rebuilding:
+
+```bash
+docker save -o twel-ve-storefront.tar twel-ve-storefront
+# On recipient machine:
+docker load -i twel-ve-storefront.tar
+docker run -d -p 3000:3000 -e WHATSAPP_PHONE=919876543210 twel-ve-storefront
+```
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `bun run dev` | Start Next.js development server |
+| `bun run build` | Create optimized standalone production build |
+| `bun run start` | Serve production build locally |
+| `bun run typecheck` | Run strict TypeScript checking (`tsc --noEmit`) |
+| `bun run lint` | Run Next.js ESLint checks |
+| `bun run test` | Run Vitest unit & component suite (`jsdom`) |
